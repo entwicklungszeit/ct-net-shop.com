@@ -5,6 +5,7 @@ import ServiceHero from '../components/ServiceHero.astro'
 import FeatureGrid from '../components/FeatureGrid.astro'
 import PartnerLogos from '../components/PartnerLogos.astro'
 import CtaBanner from '../components/CtaBanner.astro'
+import DynamicTariffCard from '../components/DynamicTariffCard.astro'
 const completePackage = [
   {
     icon: 'wechselrichter',
@@ -177,6 +178,8 @@ const trustReasons = [
       features={trustReasons}
       columns={3}
     />
+
+    <DynamicTariffCard />
 
     <PartnerLogos
       eyebrow="Komponenten-Partner"

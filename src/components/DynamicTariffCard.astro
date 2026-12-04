@@ -1,0 +1,193 @@
+---
+// Werbe-Card für dynamische Stromtarife (Partnerschaft mit SpotmyEnergy).
+// Farben an SpotmyEnergy angelehnt, Formen und Typografie wie auf der restlichen Seite.
+interface Props {
+  class?: string
+}
+
+const { class: className = 'py-12 sm:py-16' } = Astro.props
+
+const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter']
+---
+
+<section class={className} aria-labelledby="dynamic-tariff-heading">
+  <div class="mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12">
+    <div
+      class="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#0e0a3b] p-8 text-white shadow-[0_22px_45px_rgba(14,10,59,0.28)] sm:p-10"
+    >
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_92%_8%,rgba(169,167,198,0.35),transparent_48%),radial-gradient(circle_at_8%_100%,rgba(89,96,246,0.28),transparent_45%)]"
+      >
+      </div>
+
+      <div class="mb-6 flex items-center justify-between gap-3">
+        <p class="partner-badge relative inline-flex items-center rounded-full border border-[#01b2dd]/40 bg-[#01b2dd]/10 whitespace-nowrap px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7fdcf2] sm:px-4 sm:text-xs sm:tracking-[0.24em]">
+          Offizieller Partner
+          {
+            ['-left-1.5 -top-2 h-4 w-4', '-top-1.5 right-6 h-2.5 w-2.5', '-bottom-1.5 -right-1 h-3 w-3'].map(
+              (position, index) => (
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class={`sparkle pointer-events-none absolute fill-[#ffad32] ${position}`}
+                  style={`animation-delay: ${index * 0.7}s`}
+                >
+                  <path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12C7 11 11 7 12 0Z" />
+                </svg>
+              )
+            )
+          }
+        </p>
+        <img
+          src="/partners/spotmyenergy.svg"
+          alt="SpotmyEnergy"
+          width="1070"
+          height="467"
+          loading="lazy"
+          class="h-9 w-auto shrink-0 sm:h-12"
+        />
+      </div>
+
+      <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+        <div class="space-y-5">
+          <h2 id="dynamic-tariff-heading" class="space-y-2">
+            <span class="block text-3xl font-semibold tracking-tight sm:text-4xl">
+              Ihre PV-Anlage kann mehr.
+            </span>
+            <span class="block text-lg font-medium text-slate-200 sm:text-xl">
+              Profitieren Sie von dynamischen Stromtarifen.
+            </span>
+          </h2>
+
+          <p class="max-w-xl text-sm leading-relaxed text-[#c4c2dc]">
+            Der Strompreis ändert sich im Tagesverlauf. Mit Smart Meter und intelligenter Steuerung
+            nutzen Speicher, Wallbox und Wärmepumpe gezielt die günstigen Zeiten. Wir beraten Sie, ob
+            sich das für Ihr Zuhause lohnt.
+          </p>
+
+          <ul class="flex flex-wrap gap-2">
+            {
+              devices.map(device => (
+                <li class="rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-xs font-medium text-slate-100">
+                  {device}
+                </li>
+              ))
+            }
+          </ul>
+
+          <a
+            href="/kontakt?reason=stromtarif"
+            class="group inline-flex items-center justify-center gap-2 rounded-full bg-[#5960f6] px-7 py-3.5 text-sm font-semibold uppercase tracking-[0.2em] text-white shadow-[0_16px_40px_rgba(89,96,246,0.45)] transition hover:bg-[#474ee0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#01b2dd] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0a3b]"
+          >
+            Beratungsgespräch anfragen
+            <span aria-hidden="true" class="transition group-hover:translate-x-1">→</span>
+          </a>
+        </div>
+
+        <figure
+          aria-hidden="true"
+          class="rounded-2xl border border-white/10 bg-white/[0.07] p-5 sm:p-6"
+        >
+          <figcaption
+            class="flex items-center justify-between gap-3 text-xs font-semibold text-slate-200"
+          >
+            <span>Strompreis im Tagesverlauf</span>
+            <span class="text-[#c4c2dc]">Beispiel</span>
+          </figcaption>
+          <svg viewBox="0 0 320 140" class="mt-4 h-auto w-full fill-none">
+            <path d="M0 35H320M0 70H320M0 105H320" stroke="white" stroke-opacity="0.08"></path>
+            <path
+              d="M0 100H27V112H67V80H93V45H120V68H147V108H200V92H227V40H253V22H280V60H320"
+              stroke="#01b2dd"
+              stroke-width="3"
+              stroke-linejoin="round"></path>
+            <path d="M27 112H67M147 108H200" stroke="#ffad32" stroke-width="5"></path>
+          </svg>
+          <div class="mt-2 flex justify-between text-[11px] text-[#c4c2dc]">
+            <span>0 Uhr</span>
+            <span>6</span>
+            <span>12</span>
+            <span>18</span>
+            <span>24 Uhr</span>
+          </div>
+          <p class="mt-4 flex items-center gap-2 text-xs text-[#c4c2dc]">
+            <span class="h-1 w-5 rounded-full bg-[#ffad32]"></span>
+            Günstige Zeitfenster nutzen
+          </p>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const observer = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('is-sparkling')
+        observer.unobserve(entry.target)
+      }
+    },
+    { threshold: 1 }
+  )
+
+  document.querySelectorAll('.partner-badge').forEach(badge => observer.observe(badge))
+</script>
+
+<style>
+  /* Dezenter Glanz über dem Badge und funkelnde Sterne */
+  .partner-badge {
+    background-image: linear-gradient(
+      110deg,
+      transparent 35%,
+      rgb(255 255 255 / 0.28) 50%,
+      transparent 65%
+    );
+    background-size: 250% 100%;
+    background-position: 150% 0;
+  }
+
+  .sparkle {
+    opacity: 0.85;
+  }
+
+  /* Startet, sobald das Badge sichtbar ist (siehe Script), und stoppt nach 5 Durchläufen */
+  @media (prefers-reduced-motion: no-preference) {
+    .partner-badge.is-sparkling {
+      animation: shimmer 3s ease-in-out 5;
+    }
+
+    .is-sparkling .sparkle {
+      animation: twinkle 3s ease-in-out 5;
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: 150% 0;
+    }
+    55%,
+    100% {
+      background-position: -50% 0;
+    }
+  }
+
+  /* Anfang und Ende entsprechen dem Ruhezustand, damit nichts springt */
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.85;
+      transform: scale(1) rotate(0deg);
+    }
+    35% {
+      opacity: 0.25;
+      transform: scale(0.6) rotate(0deg);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.2) rotate(25deg);
+    }
+  }
+</style>
