@@ -8,6 +8,30 @@ interface Props {
 const { class: className = 'py-12 sm:py-16' } = Astro.props
 
 const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter']
+
+// Beispielhafter Preisverlauf als Stufen: [Beginn, Höhe im Diagramm]; kleinere Höhe = teurer.
+// Die x-Achse reicht von 0 bis 320 und entspricht 0 bis 24 Uhr.
+const steps = [
+  [0, 100], [27, 112], [67, 80], [93, 45], [120, 68],
+  [147, 108], [200, 92], [227, 40], [253, 22], [280, 60],
+]
+const chartWidth = 320
+const cornerRadius = 7
+
+// Stufenlinie mit abgerundeten Kanten
+const pricePath =
+  steps.slice(1).reduce((path, [x, y], index) => {
+    const [previousX, previousY] = steps[index]
+    const nextX = steps[index + 2]?.[0] ?? chartWidth
+    const radius = Math.min(cornerRadius, (x - previousX) / 2, (nextX - x) / 2, Math.abs(y - previousY) / 2)
+    const direction = Math.sign(y - previousY)
+
+    return (
+      path +
+      `H${x - radius}Q${x} ${previousY} ${x} ${previousY + direction * radius}` +
+      `V${y - direction * radius}Q${x} ${y} ${x + radius} ${y}`
+    )
+  }, `M0 ${steps[0][1]}`) + `H${chartWidth}`
 ---
 
 <section class={className} aria-labelledby="dynamic-tariff-heading">
@@ -87,7 +111,7 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
 
         <figure
           aria-hidden="true"
-          class="rounded-2xl border border-white/10 bg-white/[0.07] p-5 sm:p-6"
+          class="tariff-chart rounded-2xl border border-white/10 bg-white/[0.07] p-5 sm:p-6"
         >
           <figcaption
             class="flex items-center justify-between gap-3 text-xs font-semibold text-slate-200"
@@ -95,14 +119,32 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
             <span>Strompreis im Tagesverlauf</span>
             <span class="text-[#c4c2dc]">Beispiel</span>
           </figcaption>
-          <svg viewBox="0 0 320 140" class="mt-4 h-auto w-full fill-none">
-            <path d="M0 35H320M0 70H320M0 105H320" stroke="white" stroke-opacity="0.08"></path>
+          <svg viewBox="0 0 320 140" class="mt-4 h-auto w-full overflow-visible fill-none">
+            <defs>
+              <!-- Oben (teuer) orange, unten (günstig) blau -->
+              <linearGradient id="tariff-price-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="112">
+                <stop offset="0.4" stop-color="#ffad32" />
+                <stop offset="0.65" stop-color="#01b2dd" />
+              </linearGradient>
+            </defs>
+            <path d="M0 35H320M0 70H320M0 105H320" stroke="white" stroke-opacity="0.08" />
             <path
-              d="M0 100H27V112H67V80H93V45H120V68H147V108H200V92H227V40H253V22H280V60H320"
-              stroke="#01b2dd"
-              stroke-width="3"
-              stroke-linejoin="round"></path>
-            <path d="M27 112H67M147 108H200" stroke="#ffad32" stroke-width="5"></path>
+              class="price-line"
+              d={pricePath}
+              stroke="url(#tariff-price-gradient)"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <!-- Wird per Script auf die aktuelle Uhrzeit gesetzt -->
+            <g class="now-marker" visibility="hidden">
+              <path class="now-guide" stroke="white" stroke-opacity="0.35" stroke-dasharray="3 4" />
+              <g class="now-point">
+                <circle class="now-pulse fill-white" r="7" />
+                <circle class="fill-white/25" r="10" />
+                <circle class="fill-white" r="5" />
+              </g>
+            </g>
           </svg>
           <div class="mt-2 flex justify-between text-[11px] text-[#c4c2dc]">
             <span>0 Uhr</span>
@@ -111,10 +153,16 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
             <span>18</span>
             <span>24 Uhr</span>
           </div>
-          <p class="mt-4 flex items-center gap-2 text-xs text-[#c4c2dc]">
-            <span class="h-1 w-5 rounded-full bg-[#ffad32]"></span>
-            Günstige Zeitfenster nutzen
-          </p>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#c4c2dc]">
+            <p class="flex items-center gap-2">
+              <span class="h-1 w-5 rounded-full bg-[#01b2dd]"></span>
+              Günstige Zeitfenster nutzen
+            </p>
+            <p class="now-label invisible flex items-center gap-2 font-semibold text-white">
+              <span class="h-2 w-2 rounded-full bg-white"></span>
+              <span>Jetzt <span class="now-time tabular-nums"></span> Uhr</span>
+            </p>
+          </div>
         </figure>
       </div>
     </div>
@@ -122,6 +170,48 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
 </section>
 
 <script>
+  // Die Strompreise gelten für Deutschland, daher unabhängig von der Zeitzone der Besucher
+  const timeFormat = new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'Europe/Berlin',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+
+  function updateNowMarker(chart: Element) {
+    const line = chart.querySelector<SVGPathElement>('.price-line')
+    const marker = chart.querySelector('.now-marker')
+    if (!line || !marker) return
+
+    const time = timeFormat.format(new Date())
+    const [hours, minutes] = time.split(':').map(Number)
+    const x = ((hours * 60 + minutes) / (24 * 60)) * 320
+
+    // x wächst entlang der Linie stetig, daher per Binärsuche den Punkt darauf finden
+    let start = 0
+    let end = line.getTotalLength()
+    while (end - start > 0.1) {
+      const middle = (start + end) / 2
+      if (line.getPointAtLength(middle).x < x) start = middle
+      else end = middle
+    }
+    const { y } = line.getPointAtLength(start)
+
+    marker.querySelector('.now-point')?.setAttribute('transform', `translate(${x} ${y})`)
+    marker.querySelector('.now-guide')?.setAttribute('d', `M${x} 8V132`)
+    marker.setAttribute('visibility', 'visible')
+
+    const label = chart.querySelector('.now-label')
+    label?.classList.remove('invisible')
+    const labelTime = label?.querySelector('.now-time')
+    if (labelTime) labelTime.textContent = time
+  }
+
+  const charts = document.querySelectorAll('.tariff-chart')
+  const updateCharts = () => charts.forEach(updateNowMarker)
+  updateCharts()
+  setInterval(updateCharts, 60_000)
+
   const observer = new IntersectionObserver(
     entries => {
       for (const entry of entries) {
@@ -133,7 +223,9 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
     { threshold: 1 }
   )
 
-  document.querySelectorAll('.partner-badge').forEach(badge => observer.observe(badge))
+  document
+    .querySelectorAll('.partner-badge, .tariff-chart')
+    .forEach(element => observer.observe(element))
 </script>
 
 <style>
@@ -153,6 +245,10 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
     opacity: 0.85;
   }
 
+  .now-pulse {
+    opacity: 0;
+  }
+
   /* Startet, sobald das Badge sichtbar ist (siehe Script), und stoppt nach 5 Durchläufen */
   @media (prefers-reduced-motion: no-preference) {
     .partner-badge.is-sparkling {
@@ -161,6 +257,21 @@ const devices = ['PV-Anlage', 'Speicher', 'Wallbox', 'Wärmepumpe', 'Smart Meter
 
     .is-sparkling .sparkle {
       animation: twinkle 3s ease-in-out 5;
+    }
+
+    .is-sparkling .now-pulse {
+      animation: pulse 2s ease-out 8;
+    }
+  }
+
+  @keyframes pulse {
+    0% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(3);
     }
   }
 
